@@ -16,7 +16,7 @@ Built by Ramya Lakshmanan Swaminaathan · Python · 153 automated tests · demo 
 ## See it work (60 seconds, no API key, no model)
 
 ```bash
-pip install pyyaml cryptography pytest
+pip install -r requirements-ci.txt
 python demo.py            # five acts, runs in a throw-away copy
 python -m pytest -q       # 153 tests; 5 skip unless Presidio is installed
 ```
@@ -178,14 +178,14 @@ $env:OPENROUTER_API_KEY="your-key"
 
 python redteam.py                                    # control tests, no model; writes evidence/redteam_results.md
 python evidence.py record redteam                    # record it as evidence (valid 30 days); the gate needs this first
-python resgister.py                                  # 1LoD: score the agent and register it in the inventory
-python resgister.py --gen-keys ccor_private.pem      # 2LoD, once. Keep the private key outside the repo
-python resgister.py --approve --reviewer VP_CCOR --key-file ccor_private.pem
+python register.py                                  # 1LoD: score the agent and register it in the inventory
+python register.py --gen-keys ccor_private.pem      # 2LoD, once. Keep the private key outside the repo
+python register.py --approve --reviewer VP_CCOR --key-file ccor_private.pem
 python baseline.py                                   # run the agent (the gate runs first)
 streamlit run ccor_dashboard.py                      # 2LoD console
 ```
 
-Evidence comes first because the gate treats stale or missing evidence as a failed control, so registering without it is refused. `python evidence.py status` shows what the gate sees. The file is spelled `resgister.py` in this repository. Do not commit `ccor_private.pem`; `.gitignore` excludes it.
+Evidence comes first because the gate treats stale or missing evidence as a failed control, so registering without it is refused. `python evidence.py status` shows what the gate sees. Do not commit `ccor_private.pem`; `.gitignore` excludes it.
 
 ## Repository map
 
@@ -194,7 +194,7 @@ Evidence comes first because the gate treats stale or missing evidence as a fail
 | `agent.py`, `llm.py`, `tools.py` | The agent loop, the model connection, three mocked tools |
 | `guardrails.py`, `injection.py`, `output_guard.py` | C1 to C3 and C7 |
 | `dispatcher.py`, `approval.py` | C4 and C5: tool policy and human approval |
-| `resgister.py`, `mas_rubric.py` | The Section 4 gate: introspection, scoring, registration, signed approval, kill-switch |
+| `register.py`, `mas_rubric.py` | The Section 4 gate: introspection, scoring, registration, signed approval, kill-switch |
 | `evidence.py`, `policy/evidence_policy.yaml` | Evidence register with expiry and the 2LoD-owned policy |
 | `audit.py`, `audit_chain.py` | C6: hash chain, Merkle roots, evidence packs, offline verifier |
 | `ccor_dashboard.py` | Streamlit 2LoD console |

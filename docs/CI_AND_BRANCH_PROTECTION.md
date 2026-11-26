@@ -23,7 +23,7 @@ Actions are pinned to major versions. In production, pin them to full commit SHA
 
 ## Making the separation real
 
-`CODEOWNERS` assigns every path to the repository owner so it works for a single person. For a real split, create a second GitHub account or a team for the 2LoD, put it on the 2LoD lines (`mas_rubric.py`, `policy/`, `mas_2lod_public.pem`, `resgister.py`, `evidence.py`, `audit_chain.py`, `scripts/`, `.github/`), and keep the builder out of that team. The private signing key stays with the 2LoD, outside the repository.
+`CODEOWNERS` assigns every path to the repository owner so it works for a single person. For a real split, create a second GitHub account or a team for the 2LoD, put it on the 2LoD lines (`mas_rubric.py`, `policy/`, `mas_2lod_public.pem`, `register.py`, `evidence.py`, `audit_chain.py`, `scripts/`, `.github/`), and keep the builder out of that team. The private signing key stays with the 2LoD, outside the repository.
 
 ## Refreshing evidence
 

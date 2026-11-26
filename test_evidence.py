@@ -14,9 +14,9 @@ sys.path.insert(0, str(ROOT))
 
 import evidence  # noqa: E402
 import mas_rubric  # noqa: E402
-import resgister  # noqa: E402
+import register  # noqa: E402
 import support_fixtures  # noqa: E402
-from resgister import MASComplianceError  # noqa: E402
+from register import MASComplianceError  # noqa: E402
 from test_mas_section4_gate import Section4Base  # noqa: E402
 
 T0 = dt.datetime(2026, 11, 10, 9, 0, tzinfo=dt.timezone.utc)
@@ -143,13 +143,13 @@ class TestEvidenceAndTheGate(Section4Base):
         self.assertEqual(self.gate(now=days(45))["computed_tier"], "HIGH")
 
     def test_dashboard_status_reports_the_block(self):
-        resgister.register(base_dir=self.tmp)
-        s = resgister.boot_status(self.tmp, now=days(45))
+        register.register(base_dir=self.tmp)
+        s = register.boot_status(self.tmp, now=days(45))
         self.assertEqual(s["status"], "BLOCKED_CHALLENGE_FAILED")
         self.assertIn("NEEDS_REVIEW", s["reasons"][0])
 
     def test_readiness_check_c_follows_evidence_status(self):
-        checks = {c["id"]: c for c in resgister.control_readiness(self.tmp)}
+        checks = {c["id"]: c for c in register.control_readiness(self.tmp)}
         self.assertTrue(checks["c"]["passed"], checks["c"])
 
 
@@ -192,9 +192,9 @@ class TestStaleEvidenceBlocksAtEveryTier(Section4Base):
             self.edit_manifest(old, new)
         support_fixtures.record_fixture_evidence(self.tmp, now=T0)
         self.approve(now=T0)
-        resgister.register(base_dir=self.tmp)
-        self.assertEqual(resgister.boot_status(self.tmp, now=days(10))["status"], "APPROVED")
-        s = resgister.boot_status(self.tmp, now=days(45))
+        register.register(base_dir=self.tmp)
+        self.assertEqual(register.boot_status(self.tmp, now=days(10))["status"], "APPROVED")
+        s = register.boot_status(self.tmp, now=days(45))
         self.assertEqual(s["status"], "BLOCKED_CHALLENGE_FAILED")
         self.assertIn("Required evidence is not current", s["reasons"][0])
 

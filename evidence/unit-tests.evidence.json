@@ -1,0 +1,17 @@
+{
+  "artifact": "evidence/pytest_junit.xml",
+  "artifact_sha256": "715a6aa7d586461f53d140c48f8a53ac637db2941e6423583c12b18bc6988610",
+  "controls": [
+    "C8"
+  ],
+  "git_commit": null,
+  "id": "unit-tests",
+  "metrics": {
+    "failures": 0,
+    "skipped": 0,
+    "tests": 153
+  },
+  "produced_at": "2026-11-26T18:09:12.999899+00:00",
+  "producer": "local:anmsa",
+  "valid_until_informational": "2026-12-26T18:09:12.999899+00:00"
+}

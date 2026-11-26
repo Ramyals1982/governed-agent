@@ -20,8 +20,8 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 import audit_chain as ac  # noqa: E402
-import resgister  # noqa: E402
-from resgister import MASComplianceError  # noqa: E402
+import register  # noqa: E402
+from register import MASComplianceError  # noqa: E402
 
 D1, D2, D3 = "2020-01-01", "2020-01-02", "2020-01-03"   # safely in the past
 
@@ -412,14 +412,14 @@ class TestProofsAndPacks(Base):
 
 
 class TestIntegration(unittest.TestCase):
-    """audit.py, resgister.py and the dashboard helpers all write and read the same chained table."""
+    """audit.py, register.py and the dashboard helpers all write and read the same chained table."""
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         for name in ("manifest.yaml", "tools.py", "dispatcher.py", "approval.py"):
             shutil.copy(ROOT / name, self.tmp / name)
         self.private = self.tmp / "ccor_private.pem"
-        resgister.generate_keys(self.private, self.tmp / resgister.PUBLIC_KEY_FILE)
+        register.generate_keys(self.private, self.tmp / register.PUBLIC_KEY_FILE)
         self.db = self.tmp / "audit.db"
 
     def tearDown(self):
@@ -431,14 +431,14 @@ class TestIntegration(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
 
     def past_events(self, n=4, day=D1):
-        conn = resgister._connect(self.db)
+        conn = register._connect(self.db)
         for i in range(n):
             ac.append_event(conn, "t", f"e{i}", {"i": i}, ts=f"{day} 10:00:0{i}")
         conn.close()
 
-    def test_audit_py_and_resgister_write_one_intact_chain(self):
+    def test_audit_py_and_register_write_one_intact_chain(self):
         self.run_audit_py("import audit; audit.log('t1','user_input',{'text':'hi'}); audit.log('t1','final_answer',{'text':'yo'})")
-        resgister.log_event(self.db, "mas_gate_passed", {"ok": True})
+        register.log_event(self.db, "mas_gate_passed", {"ok": True})
         self.run_audit_py("import audit; audit.log('t2','tool_executed',{'tool':'x'})")
         v = subprocess.run([sys.executable, str(ROOT / "audit_chain.py"), "verify", str(self.db)], capture_output=True, text=True)
         self.assertEqual(v.returncode, 0, v.stdout)
@@ -453,12 +453,12 @@ class TestIntegration(unittest.TestCase):
     def test_seal_wrapper_needs_the_2lod_key_and_writes_a_signed_chain_event(self):
         self.past_events()
         other = self.tmp / "other.pem"
-        resgister.generate_keys(other, self.tmp / "other_pub.pem")
+        register.generate_keys(other, self.tmp / "other_pub.pem")
         with self.assertRaises(MASComplianceError) as ctx:
-            resgister.seal_audit_day("VP_CCOR", D1, key_file=other, base_dir=self.tmp)
+            register.seal_audit_day("VP_CCOR", D1, key_file=other, base_dir=self.tmp)
         self.assertIn("does not match", str(ctx.exception))
-        rec = resgister.seal_audit_day("VP_CCOR", D1, key_file=self.private, base_dir=self.tmp)
-        ev = [e for e in resgister.chain_events(self.db) if e["action"] == resgister.ACT_SEAL]
+        rec = register.seal_audit_day("VP_CCOR", D1, key_file=self.private, base_dir=self.tmp)
+        ev = [e for e in register.chain_events(self.db) if e["action"] == register.ACT_SEAL]
         self.assertEqual(len(ev), 1)
         self.assertEqual(json.loads(ev[0]["detail"])["root"], rec["root"])
         self.assertTrue(ev[0]["signature"])
@@ -467,47 +467,47 @@ class TestIntegration(unittest.TestCase):
         today = __import__("time").strftime("%Y-%m-%d")
         self.past_events(2, today)
         with self.assertRaises(MASComplianceError) as ctx:
-            resgister.seal_audit_day("VP_CCOR", today, key_file=self.private, base_dir=self.tmp)
+            register.seal_audit_day("VP_CCOR", today, key_file=self.private, base_dir=self.tmp)
         self.assertIn("still open", str(ctx.exception))
 
     def test_dashboard_report_lists_unsealed_then_sealed_and_exported(self):
         self.past_events()
-        r = resgister.audit_integrity(self.tmp)
+        r = register.audit_integrity(self.tmp)
         self.assertEqual(r["chain"]["status"], "INTACT")
         self.assertEqual([u["day"] for u in r["unsealed"]], [D1])
-        resgister.seal_audit_day("VP_CCOR", D1, key_file=self.private, base_dir=self.tmp)
-        resgister.export_audit_day(D1, base_dir=self.tmp)
-        r = resgister.audit_integrity(self.tmp)
+        register.seal_audit_day("VP_CCOR", D1, key_file=self.private, base_dir=self.tmp)
+        register.export_audit_day(D1, base_dir=self.tmp)
+        r = register.audit_integrity(self.tmp)
         self.assertEqual(r["seals"][0]["status"], "VERIFIED")
         self.assertTrue(r["exported"][D1])
         self.assertTrue((self.tmp / "ccor-audit-artifacts" / f"audit-{D1}.seal.json").exists())
 
     def test_event_proof_wrapper_checks_against_the_2lod_public_key(self):
         self.past_events()
-        resgister.seal_audit_day("VP_CCOR", D1, key_file=self.private, base_dir=self.tmp)
+        register.seal_audit_day("VP_CCOR", D1, key_file=self.private, base_dir=self.tmp)
         first_id = ac.chained_days(ac.open_readonly(self.db))[0]["first_id"]
-        out = resgister.audit_event_proof(first_id, base_dir=self.tmp, export=True)
+        out = register.audit_event_proof(first_id, base_dir=self.tmp, export=True)
         self.assertTrue(out["result"]["ok"], out["result"])
         self.assertTrue(Path(out["exported_to"]).exists())
         with self.assertRaises(MASComplianceError):
-            resgister.audit_event_proof(10**6, base_dir=self.tmp)
+            register.audit_event_proof(10**6, base_dir=self.tmp)
 
     def test_readiness_check_e_follows_the_chain_state(self):
         self.past_events()
-        by_id = {c["id"]: c for c in resgister.control_readiness(self.tmp)}
+        by_id = {c["id"]: c for c in register.control_readiness(self.tmp)}
         self.assertTrue(by_id["e"]["passed"], by_id["e"])
         c = sqlite3.connect(self.db)
         c.execute("DROP TRIGGER audit_no_update")
         c.execute("UPDATE audit SET detail='{}' WHERE id=2")
         c.commit()
         c.close()
-        by_id = {c["id"]: c for c in resgister.control_readiness(self.tmp)}
+        by_id = {c["id"]: c for c in register.control_readiness(self.tmp)}
         self.assertFalse(by_id["e"]["passed"])
         self.assertIn("BROKEN", by_id["e"]["detail"])
 
     def test_cli_verify_audit_exit_code(self):
         self.past_events()
-        run = lambda *a: subprocess.run([sys.executable, str(ROOT / "resgister.py"), *a], capture_output=True, text=True,
+        run = lambda *a: subprocess.run([sys.executable, str(ROOT / "register.py"), *a], capture_output=True, text=True,
                                         cwd=self.tmp, env=dict(os.environ, PYTHONPATH=str(ROOT)))
         # the CLI reads ./manifest.yaml and ./audit.db from its working directory
         ok = run("--verify-audit")

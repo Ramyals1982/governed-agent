@@ -1,4 +1,5 @@
 # What the governance test suites need. No model, no network, no Presidio.
-pyyaml
-cryptography
-pytest
+# Pinned so CI results are reproducible; update deliberately and re-run the suite.
+pyyaml==6.0.3
+cryptography==50.0.1
+pytest==9.1.1

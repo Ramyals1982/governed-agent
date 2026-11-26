@@ -1,8 +1,10 @@
+# Governance core (pinned; matches requirements-ci.txt)
+pyyaml==6.0.3
+cryptography==50.0.1
+pytest==9.1.1
+# Model, PII and dashboard extras
 openai
 presidio-analyzer
 presidio-anonymizer
-pyyaml
 spacy
-cryptography
 streamlit>=1.30
-pytest

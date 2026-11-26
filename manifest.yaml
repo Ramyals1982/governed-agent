@@ -70,7 +70,7 @@ controls:
     implementation: output_guard.py - secret patterns plus PII; answers are redacted, emails with secrets are denied
   - id: C8
     name: MAS Section 4 startup gate
-    where: agent start (agent.py -> resgister.gate_check)
+    where: agent start (agent.py -> register.gate_check)
     implementation: inventory entry for the current hash, 2LoD rubric, Ed25519 2LoD approval (MEDIUM and HIGH), residual risk within Board appetite, model binding, kill-switch
 
 known_limitations:

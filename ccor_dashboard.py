@@ -3,7 +3,7 @@
 Run from the repo root, bound to localhost:
     streamlit run ccor_dashboard.py --server.address 127.0.0.1
 
-All decisions come from resgister.py (the same code the agent's startup gate uses), so what this
+All decisions come from register.py (the same code the agent's startup gate uses), so what this
 page shows is what the gate will do. Viewing is read-only: refreshing never writes to audit.db.
 
 Actions:
@@ -23,8 +23,8 @@ import pandas as pd
 import streamlit as st
 
 import evidence
-import resgister
-from resgister import MASComplianceError
+import register
+from register import MASComplianceError
 
 BASE = Path.cwd()  # same convention as audit.py / the rest of the repo: run from the repo root
 DB = BASE / "audit.db"
@@ -224,16 +224,16 @@ def section_actions(boot, chain_check):
 
     c1, c2, c3, c4 = st.columns(4)
     if c1.button("Approve Current Hash", disabled=not ready):
-        act(lambda: resgister.approve(reviewer, days=int(days), base_dir=BASE, db_path=DB, key_pem=key_pem),
+        act(lambda: register.approve(reviewer, days=int(days), base_dir=BASE, db_path=DB, key_pem=key_pem),
             lambda i: f"Approval #{i} recorded, signed and chained for the current manifest.yaml + tools.py hash.")
     if c2.button("Reject / Flag Effective Challenge Failure", disabled=not ready):
-        act(lambda: resgister.flag_challenge_failure(reviewer, reason, base_dir=BASE, db_path=DB),
+        act(lambda: register.flag_challenge_failure(reviewer, reason, base_dir=BASE, db_path=DB),
             lambda ev: f"Effective-challenge failure flagged (chain event #{ev['id']}). The gate now blocks this hash.")
     if c3.button("Activate Emergency Kill-Switch", disabled=not (ready and confirm)):
-        act(lambda: resgister.activate_kill_switch(reviewer, reason, base_dir=BASE, db_path=DB),
+        act(lambda: register.activate_kill_switch(reviewer, reason, base_dir=BASE, db_path=DB),
             lambda ev: f"KILL-SWITCH ACTIVATED (chain event #{ev['id']}). The agent will not boot.")
     if c4.button("Release Kill-Switch", disabled=not (ready and boot["kill_switch"]["active"])):
-        act(lambda: resgister.release_kill_switch(reviewer, reason, key_pem=key_pem, base_dir=BASE, db_path=DB),
+        act(lambda: register.release_kill_switch(reviewer, reason, key_pem=key_pem, base_dir=BASE, db_path=DB),
             lambda ev: f"Kill-switch released with a signed 2LoD event (chain event #{ev['id']}).")
     st.caption("Approve and Release need the 2LoD private key (sidebar). Reject and Kill-Switch need no key: "
                "they can only make the system more restricted.")
@@ -244,7 +244,7 @@ def section_actions(boot, chain_check):
                    "This covers console actions only; see section 5 for the main audit log.")
     else:
         st.error(f"CHAIN BROKEN at event #{chain_check['broken_at']}: audit.db was altered after the fact.")
-    events = resgister.chain_events(DB, limit=15)
+    events = register.chain_events(DB, limit=15)
     if events:
         st.dataframe(pd.DataFrame([{
             "#": e["id"], "Time (UTC)": e["ts"][:19], "Actor": e["actor"], "Action": e["action"],
@@ -305,7 +305,7 @@ def section_audit(ai):
             day = st.selectbox("Day to seal", options, key="seal_day_choice")
             allow_open = st.checkbox("Allow sealing a day that is still open (later events become late rows)")
             if st.button("Seal day (needs 2LoD key)", disabled=not reviewer):
-                act(lambda: resgister.seal_audit_day(reviewer, day, key_pem=key_pem, allow_open=allow_open, base_dir=BASE, db_path=DB),
+                act(lambda: register.seal_audit_day(reviewer, day, key_pem=key_pem, allow_open=allow_open, base_dir=BASE, db_path=DB),
                     lambda r: f"Sealed {r['day']}: {r['leaf_count']} events, Merkle root {short(r['root'], 16)}, signed and chained.")
         else:
             st.caption("Every day with events is sealed.")
@@ -315,7 +315,7 @@ def section_audit(ai):
         if sealed:
             eday = st.selectbox("Day to export", list(reversed(sealed)), key="export_day_choice")
             if st.button("Export to ccor-audit-artifacts/"):
-                act(lambda: resgister.export_audit_day(eday, base_dir=BASE, db_path=DB),
+                act(lambda: register.export_audit_day(eday, base_dir=BASE, db_path=DB),
                     lambda r: ("Wrote " + ", ".join(r["newly_written"]) if r["newly_written"] else "Already exported, identical files")
                     + f" in {r['directory']} (write-once).")
             st.caption("An auditor checks it offline: python audit_chain.py verify-pack ccor-audit-artifacts YYYY-MM-DD")
@@ -326,7 +326,7 @@ def section_audit(ai):
         event_id = st.number_input("Audit event id", min_value=1, value=1, step=1)
         if st.button("Verify inclusion"):
             try:
-                out = resgister.audit_event_proof(int(event_id), BASE, DB)
+                out = register.audit_event_proof(int(event_id), BASE, DB)
                 res, proof = out["result"], out["proof"]
                 (st.success if res["ok"] else st.error)(
                     f"Event {proof['event']['id']} ({proof['event']['event']}) on {proof['seal']['day']}: "
@@ -339,7 +339,7 @@ def section_audit(ai):
             except MASComplianceError as err:
                 st.error(f"No proof: {err}")
         if st.button("Save proof file for this event"):
-            act(lambda: resgister.audit_event_proof(int(event_id), BASE, DB, export=True),
+            act(lambda: register.audit_event_proof(int(event_id), BASE, DB, export=True),
                 lambda o: f"Proof written to {o['exported_to']} (write-once).")
 
     with st.expander("How the two layers work, and what they do not cover"):
@@ -372,7 +372,7 @@ def main():
     st.set_page_config(page_title="2LoD CCOR Governance Console", layout="wide")
     st.title("2LoD CCOR Governance Console")
     st.caption("MAS Guidelines on AI Risk Management, Section 4: inventory, materiality and 2LoD sign-off. "
-               "Read from audit.db, manifest.yaml and resgister.py.")
+               "Read from audit.db, manifest.yaml and register.py.")
 
     with st.sidebar:
         st.subheader("2LoD reviewer")
@@ -390,13 +390,13 @@ def main():
 
     flash()
     try:
-        rec = resgister.registry_record(BASE, DB)
-        boot = resgister.boot_status(BASE, DB)
-        hs = resgister.hash_status(BASE, DB)
-        rep = resgister.introspection_report(BASE)
-        checks = resgister.control_readiness(BASE, DB)
-        chain_check = resgister.verify_chain(DB)
-        ai = resgister.audit_integrity(BASE, DB)
+        rec = register.registry_record(BASE, DB)
+        boot = register.boot_status(BASE, DB)
+        hs = register.hash_status(BASE, DB)
+        rep = register.introspection_report(BASE)
+        checks = register.control_readiness(BASE, DB)
+        chain_check = register.verify_chain(DB)
+        ai = register.audit_integrity(BASE, DB)
     except Exception as err:
         st.error(f"Console could not load governance data: {type(err).__name__}: {err}")
         return

@@ -4,7 +4,7 @@ Module 1 of a MAS AI Risk Management alignment. This is a reference implementati
 
 ## What the gate checks (every start, fail closed)
 
-`agent.py` calls `resgister.gate_check()` before anything else. It raises `MASComplianceError` and the agent does not run unless all of these hold:
+`agent.py` calls `register.gate_check()` before anything else. It raises `MASComplianceError` and the agent does not run unless all of these hold:
 
 | # | Check | Blocked when |
 |---|-------|--------------|
@@ -28,14 +28,14 @@ Module 1 of a MAS AI Risk Management alignment. This is a reference implementati
 ```powershell
 # 1LoD (the builder): declare the facts in manifest.yaml, produce current evidence, then register
 # (registering is refused until red-team evidence is ACCEPTED: python redteam.py; python evidence.py record redteam)
-python resgister.py
+python register.py
 
 # 2LoD (once): create the keypair. Keep ccor_private.pem with the 2LoD, outside the repo.
-python resgister.py --gen-keys ccor_private.pem      # also writes mas_2lod_public.pem (commit this one)
+python register.py --gen-keys ccor_private.pem      # also writes mas_2lod_public.pem (commit this one)
 
 # 2LoD: review, then sign off the current hashes
-python resgister.py --status
-python resgister.py --approve --reviewer VP_CCOR --key-file ccor_private.pem
+python register.py --status
+python register.py --approve --reviewer VP_CCOR --key-file ccor_private.pem
 ```
 
 Any change to `manifest.yaml` or `tools.py` voids the registration and the approval, and any change to `mas_rubric.py` voids the approval. The builder registers again; the 2LoD signs again. The repository holds only the public key, so the builder cannot forge an approval. Approvals expire after 90 days. Use an Ed25519 key (RSA keys from `openssl` are rejected). Do not commit `ccor_private.pem`; `.gitignore` already excludes `*.pem` except the public key.
@@ -63,13 +63,13 @@ Metrics are recomputed from the artifact on every check. The record is not signe
 
 - Each audit row stores the hash of the previous row, so editing or deleting an old row breaks the chain.
 - Each day the 2LoD can sign a Merkle root over that day's events. Signed roots chain to each other, so a whole-chain rebuild is caught if the old root was kept.
-- `python resgister.py --verify-audit` checks the chain and every seal. `--seal-day YYYY-MM-DD --reviewer NAME --key-file KEY` seals a day, and `--export-day YYYY-MM-DD` writes a write-once evidence pack into `ccor-audit-artifacts/`.
+- `python register.py --verify-audit` checks the chain and every seal. `--seal-day YYYY-MM-DD --reviewer NAME --key-file KEY` seals a day, and `--export-day YYYY-MM-DD` writes a write-once evidence pack into `ccor-audit-artifacts/`.
 - An auditor can verify a pack offline with `python audit_chain.py verify-pack ccor-audit-artifacts YYYY-MM-DD`.
 - The existing `audit.db` rows from before the upgrade are sealed under a genesis row the first time the new code opens the file.
 
 ## 2LoD console
 
-`streamlit run ccor_dashboard.py` shows five sections: the asset registry and boot status (`APPROVED`, `PENDING_2LOD_APPROVAL`, `BLOCKED_CHALLENGE_FAILED`, `NOT_REGISTERED`, `KILL_SWITCH_ACTIVE`), declaration versus code introspection, control readiness, the 2LoD actions (approve, reject, kill-switch, each a hash-chained event), and the audit chain with Merkle roots. The console is a convenience over `resgister.py`; the startup gate does not depend on it.
+`streamlit run ccor_dashboard.py` shows five sections: the asset registry and boot status (`APPROVED`, `PENDING_2LOD_APPROVAL`, `BLOCKED_CHALLENGE_FAILED`, `NOT_REGISTERED`, `KILL_SWITCH_ACTIVE`), declaration versus code introspection, control readiness, the 2LoD actions (approve, reject, kill-switch, each a hash-chained event), and the audit chain with Merkle roots. The console is a convenience over `register.py`; the startup gate does not depend on it.
 
 ## What this does not do
 

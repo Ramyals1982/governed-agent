@@ -8,7 +8,7 @@ Read [LIMITATIONS.md](LIMITATIONS.md) first. This is my interpretation, not a re
 
 | What the control does | Where | MAS AIRM | US model risk (SR 26-2 / SR 11-7) | NIST AI RMF 1.0 | Not covered |
 |---|---|---|---|---|---|
-| AI inventory: the agent must be registered for its exact manifest + tools hash, or it does not start | `resgister.py` `registration_state`, gate check 8 | S4 inventory | Model inventory | GOVERN 1.6 inventory mechanisms | Inventory of data and third-party components beyond the model |
+| AI inventory: the agent must be registered for its exact manifest + tools hash, or it does not start | `register.py` `registration_state`, gate check 8 | S4 inventory | Model inventory | GOVERN 1.6 inventory mechanisms | Inventory of data and third-party components beyond the model |
 | Risk materiality: Impact, Complexity and Reliance computed from the code by a locked rubric; builder's claim challenged | `mas_rubric.py`, gate check 6 | S4 materiality assessment | Inherent risk combined with materiality | GOVERN 1.3 level of risk management; MAP 5.1 likelihood and magnitude of impact | Rubric calibration is a placeholder |
 | Inherent vs residual risk, residual within Board appetite, residual lowered only by verified mitigations | `residual_tier`, gate check 7 | S4 residual risk and appetite | Risk-based, proportionate oversight | GOVERN 1.3 | Appetite is a constant, not a signed policy |
 | Independent sign-off: Ed25519-signed 2LoD approval bound to hashes; MEDIUM and HIGH need it; four-eyes; 90-day expiry | `approve`, `find_active_approval` | S4 control-function approval | Effective challenge (independence, standing) | GOVERN 2.1 roles and responsibilities | Reviewer expertise cannot be tested by code |

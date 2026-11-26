@@ -9,10 +9,10 @@ HIGH materiality requires a 2LoD approval that is
   * signed with the 2LoD private key (Ed25519). The repo only holds the PUBLIC key.
 
 CLI
-  python resgister.py                                   register + run all checks
-  python resgister.py --status                          show tier, scores and approval state
-  python resgister.py --gen-keys ccor_private.pem       2LoD, once (writes mas_2lod_public.pem)
-  python resgister.py --approve --reviewer VP_CCOR --key-file ccor_private.pem [--days 90]
+  python register.py                                   register + run all checks
+  python register.py --status                          show tier, scores and approval state
+  python register.py --gen-keys ccor_private.pem       2LoD, once (writes mas_2lod_public.pem)
+  python register.py --approve --reviewer VP_CCOR --key-file ccor_private.pem [--days 90]
 """
 import argparse
 import ast
@@ -924,7 +924,7 @@ def registration_state(db_path, a):
                 and d.get("tools_sha256") == a["tools_sha256"]:
             return True, ""
     return False, ("%s is not in the AI inventory for the current manifest.yaml + tools.py "
-                   "(run: python resgister.py)" % a["system_id"])
+                   "(run: python register.py)" % a["system_id"])
 
 
 # ---------------------------------------------------------------- startup gate (used by agent.py)

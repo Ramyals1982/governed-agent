@@ -7,7 +7,7 @@ from guardrails import redact
 from injection import scan_text
 import audit
 import output_guard
-from resgister import gate_check
+from register import gate_check
 
 SYSTEM_PROMPT = (
     "You are a security operations assistant. "
